@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Buchstabensuppe: Passwortgenerator zum Umrühren</title>
+<meta name="description" content="Sichere Passwörter aus der Buchstabensuppe. Umrühren, abschöpfen, fertig. Läuft komplett in deinem Browser.">
+<meta name="theme-color" content="#2f5d8a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23f7f3ea' stroke='%232a4fa0' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%23e3a63c'/%3E%3Ctext x='32' y='40' font-family='Arial' font-weight='900' font-size='21' text-anchor='middle' fill='%23fbe3a1' stroke='%23a8731d' stroke-width='1.5'%3EA1%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --font: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Varela Round", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --cloth: #f3eee2;
+  --check: 47 93 138;
+  --ink: #1e2a3a;
+  --muted: #566376;
+  --paper: #fffdf6;
+  --line: #e3d8c2;
+  --well: #fbf1dc;
+  --well-line: #eedcb5;
+  --cobalt: #2a4fa0;
+  --tomato: #d6452b;
+  --broth: #e3a63c;
+  --broth-dark: #b97a1e;
+  --herb: #4f8a3c;
+  --noodle: #f7d98a;
+  --chip: rgba(255, 255, 255, .7);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cloth: #152030;
+    --check: 140 175 220;
+    --ink: #eef1f5;
+    --muted: #a7b3c3;
+    --paper: #1e2b3c;
+    --line: #34465d;
+    --well: #2a2518;
+    --well-line: #4a3f25;
+    --cobalt: #8fb0ff;
+    --tomato: #ff7a5c;
+    --chip: rgba(255, 255, 255, .04);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: var(--font);
+  line-height: 1.5;
+  background-color: var(--cloth);
+  background-image:
+    repeating-linear-gradient(0deg, rgb(var(--check) / .2) 0 30px, transparent 30px 60px),
+    repeating-linear-gradient(90deg, rgb(var(--check) / .2) 0 30px, transparent 30px 60px),
+    repeating-linear-gradient(45deg, rgb(var(--check) / .035) 0 1px, transparent 1px 4px);
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background-image:
+      repeating-linear-gradient(0deg, rgb(var(--check) / .07) 0 30px, transparent 30px 60px),
+      repeating-linear-gradient(90deg, rgb(var(--check) / .07) 0 30px, transparent 30px 60px),
+      repeating-linear-gradient(45deg, rgb(var(--check) / .025) 0 1px, transparent 1px 4px);
+  }
+}
+.wrap { max-width: 1200px; margin: 0 auto; padding: clamp(18px, 3vw, 40px) clamp(14px, 4vw, 48px) 40px; }
+
+/* Kopf */
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 32px; }
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 9.2vw, 5.4rem);
+  font-weight: 900;
+  white-space: nowrap;
+  line-height: 1.05;
+  letter-spacing: .01em;
+  font-family: "Arial Rounded MT Bold", var(--font);
+}
+h1 span {
+  display: inline-block;
+  color: var(--noodle);
+  -webkit-text-stroke: 2px #8f5f14;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #c98d2c, 0 4px 0 #a8731d, 0 10px 16px rgba(30, 42, 58, .28);
+  transform: translateY(var(--y, 0)) rotate(var(--r, 0));
+  transition: transform .5s cubic-bezier(.3, 1.7, .5, 1);
+}
+h1:hover span { transform: translateY(calc(var(--y, 0) * -1)) rotate(calc(var(--r, 0) * -1)); }
+.lede { margin: 10px 0 0; max-width: 44ch; font-size: clamp(1rem, 1.6vw, 1.15rem); color: var(--muted); }
+.lede strong { color: var(--ink); }
+.badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px;
+  background: var(--paper); border: 1px solid var(--line);
+  font-size: .9rem; color: var(--muted);
+  box-shadow: 0 6px 18px -12px rgba(30, 42, 58, .5);
+}
+.badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--herb); box-shadow: 0 0 0 3px rgba(79, 138, 60, .2); }
+
+/* Raster */
+main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, .85fr); gap: clamp(20px, 4vw, 56px); align-items: start; margin-top: clamp(8px, 2vw, 20px); }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+
+/* Schüssel */
+.bowl { position: relative; width: min(100%, 660px); aspect-ratio: 1; margin: 0 auto; }
+.bowl canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.bowl canvas.stirring { cursor: grabbing; }
+.bowl canvas:focus { outline: none; }
+.bowl canvas:focus-visible { outline: 3px dashed var(--cobalt); outline-offset: -2px; }
+.status {
+  min-height: 3.1em; margin: -4px auto 14px; max-width: 34em;
+  text-align: center; font-weight: 700; font-size: 1.05rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.status span { background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; box-shadow: 0 8px 20px -16px rgba(30, 42, 58, .6); }
+
+/* Löffel: Ergebnis */
+.serve {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 26px;
+  padding: 18px clamp(16px, 2.4vw, 24px) 20px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 22px 40px -26px rgba(30, 42, 58, .55);
+  max-width: 660px; margin: 0 auto;
+}
+.serve-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.serve-head h2 { margin: 0; font-size: 1.15rem; font-weight: 900; }
+.serve-head .meta { color: var(--muted); font-size: .92rem; }
+.pw {
+  display: block; min-height: 3.2em;
+  padding: 14px 16px; border-radius: 16px;
+  background: var(--well); border: 1px solid var(--well-line);
+  font-family: var(--mono); font-size: clamp(1.2rem, 2.7vw, 1.7rem); font-weight: 600;
+  letter-spacing: .04em; line-height: 1.5; word-break: break-all;
+  user-select: all; -webkit-user-select: all;
+}
+.pw .empty { font-family: var(--font); font-weight: 600; font-size: 1rem; letter-spacing: 0; color: var(--muted); user-select: none; -webkit-user-select: none; }
+.pw .ch { display: inline-block; transition: filter .25s; }
+.pw .d { color: var(--cobalt); }
+.pw .s { color: var(--tomato); }
+.pw.is-hidden .ch { filter: blur(7px); }
+.pw.plop .ch { animation: plop .46s cubic-bezier(.2, .9, .3, 1.35) both; animation-delay: calc(var(--i) * 24ms); }
+@keyframes plop {
+  0% { transform: translateY(-18px) scale(.4) rotate(-20deg); opacity: 0; }
+  65% { transform: translateY(3px) scale(1.12) rotate(4deg); opacity: 1; }
+  100% { transform: none; }
+}
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+button {
+  font: inherit; font-weight: 800; font-size: 1rem;
+  min-height: 46px; padding: 0 20px; border-radius: 999px; cursor: pointer;
+  border: 2px solid var(--line); background: transparent; color: var(--ink);
+  transition: transform .12s, background-color .2s, border-color .2s;
+}
+button:hover:not(:disabled) { border-color: var(--broth); }
+button:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+button:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--tomato); border-color: var(--tomato); color: #fff; box-shadow: 0 10px 20px -12px rgba(214, 69, 43, .9); }
+button.primary:hover:not(:disabled) { border-color: var(--tomato); filter: brightness(1.06); }
+@media (prefers-color-scheme: dark) { button.primary { color: #1a0d08; } }
+.actions .grow { margin-left: auto; }
+@media (max-width: 520px) { .actions .grow { margin-left: 0; } .actions button { flex: 1 1 auto; } }
+
+/* Rezeptkarte */
+.recipe {
+  position: relative;
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 33px, rgb(var(--check) / .1) 33px 34px);
+  border: 1px solid var(--line); border-radius: 8px;
+  padding: 20px clamp(16px, 2.4vw, 26px) 24px;
+  box-shadow: 0 2px 0 rgba(30, 42, 58, .05), 0 26px 40px -28px rgba(30, 42, 58, .6);
+}
+@media (min-width: 901px) { .recipe { transform: rotate(.7deg); position: sticky; top: 24px; } }
+.recipe-head { margin: 0 calc(clamp(16px, 2.4vw, 26px) * -1); padding: 0 clamp(16px, 2.4vw, 26px) 12px; border-bottom: 2px solid rgba(214, 69, 43, .55); }
+.recipe h2 { margin: 0; font-size: 1.7rem; font-weight: 900; line-height: 1.1; }
+.recipe .sub { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
+.field { margin-top: 24px; }
+.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.field-head label, .field-head .label, legend { font-weight: 800; font-size: 1.02rem; }
+.field-head output { font-weight: 800; color: var(--broth-dark); }
+@media (prefers-color-scheme: dark) { .field-head output { color: var(--broth); } }
+fieldset { border: 0; margin: 26px 0 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 10px; }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; background: transparent; cursor: pointer; --fill: 30%; }
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--broth) var(--fill), var(--line) var(--fill)); }
+input[type=range]::-moz-range-track { height: 10px; border-radius: 99px; background: linear-gradient(90deg, var(--broth) var(--fill), var(--line) var(--fill)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; background: transparent; border: 8px solid var(--noodle); box-shadow: 0 0 0 2px #a8731d, inset 0 0 0 2px #a8731d, 0 4px 8px rgba(30, 42, 58, .35); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: transparent; border: 8px solid var(--noodle); box-shadow: 0 0 0 2px #a8731d, inset 0 0 0 2px #a8731d, 0 4px 8px rgba(30, 42, 58, .35); }
+input[type=range]:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 4px; border-radius: 8px; }
+.scale { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); margin-top: 2px; }
+
+.sorts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.chip {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 12px 14px 11px; border-radius: 16px; cursor: pointer; min-width: 0;
+  border: 2px solid var(--line); background: var(--chip);
+  transition: border-color .2s, background-color .2s, transform .12s;
+  user-select: none; -webkit-user-select: none;
+}
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.chip .sample {
+  flex: none;
+  font-family: "Arial Rounded MT Bold", var(--font); font-weight: 900; font-size: 1.45rem; line-height: 1.1; letter-spacing: .03em;
+  color: var(--noodle); -webkit-text-stroke: 1.2px #8f5f14; paint-order: stroke fill;
+  text-shadow: 0 2px 0 #b98226; opacity: .45; transition: opacity .2s;
+}
+.chip .name { font-weight: 700; font-size: .95rem; line-height: 1.2; }
+.chip .tick { position: absolute; top: 10px; right: 10px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); transition: background-color .2s, border-color .2s; }
+.chip:has(input:checked) { border-color: var(--broth); background: rgba(227, 166, 60, .14); }
+.chip:has(input:checked) .sample { opacity: 1; }
+.chip:has(input:checked) .tick { background: var(--broth) center / 12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5 5 9l5-6' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); border-color: var(--broth); }
+.chip:has(input:focus-visible) { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+.chip.nope { animation: nope .4s; }
+@keyframes nope { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@media (max-width: 380px) { .sorts { grid-template-columns: 1fr; } }
+
+.switch { display: flex; align-items: center; gap: 14px; cursor: pointer; margin-top: 18px; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track { flex: none; position: relative; width: 50px; height: 30px; border-radius: 99px; background: var(--line); transition: background-color .2s; }
+.switch .track::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(30, 42, 58, .3); transition: transform .22s cubic-bezier(.3, 1.4, .5, 1); }
+.switch input:checked + .track { background: var(--herb); }
+.switch input:checked + .track::after { transform: translateX(20px); }
+.switch input:focus-visible + .track { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+.switch .txt b { display: block; font-weight: 800; }
+.switch .txt small { color: var(--muted); font-size: .88rem; }
+
+.note { margin: 10px 0 0; font-size: .9rem; color: var(--tomato); font-weight: 700; min-height: 1.3em; }
+
+.strength { margin-top: 28px; }
+.strength .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.strength .grade { font-weight: 900; font-size: 1.25rem; }
+.strength .bits { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 8px 0 8px; }
+.meter i { height: 9px; border-radius: 99px; background: var(--line); transition: background-color .3s; }
+.meter i.on { background: var(--c, var(--herb)); }
+.crack { margin: 0; font-size: .95rem; color: var(--muted); }
+.crack strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+details { margin-top: 24px; border-top: 2px dashed var(--line); padding-top: 14px; }
+summary { cursor: pointer; font-weight: 800; list-style: none; display: flex; align-items: center; gap: 10px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; width: 9px; height: 9px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(-45deg); transition: transform .2s; margin-left: 2px; }
+details[open] summary::before { transform: rotate(45deg); }
+summary:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 4px; border-radius: 6px; }
+details ul { margin: 12px 0 0; padding-left: 1.1em; font-size: .93rem; color: var(--muted); }
+details li { margin-bottom: 8px; }
+details li strong { color: var(--ink); }
+code { font-family: var(--mono); font-size: .88em; background: var(--well); border: 1px solid var(--well-line); padding: 1px 5px; border-radius: 6px; color: var(--ink); }
+
+footer { margin-top: 44px; text-align: center; color: var(--muted); font-size: .9rem; }
+footer span { background: var(--paper); border: 1px solid var(--line); padding: 8px 16px; border-radius: 999px; display: inline-block; }
+footer a { color: var(--cobalt); font-weight: 700; }
+
+.toast {
+  position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 10;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: #1e2a3a; color: #fff; font-weight: 700;
+  padding: 12px 20px; border-radius: 999px; box-shadow: 0 16px 30px -14px rgba(0, 0, 0, .6);
+  transition: opacity .25s, transform .25s; max-width: calc(100vw - 32px); text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title" aria-label="Buchstabensuppe">Buchstabensuppe</h1>
+      <p class="lede">Sichere Passwörter, frisch umgerührt. <strong>Halt die Maus gedrückt und rühr im Kreis.</strong> Zwei Runden, dann liegt dein Passwort auf dem Löffel.</p>
+    </div>
+    <span class="badge">Läuft offline in deinem Browser</span>
+  </header>
+
+  <main>
+    <section aria-label="Suppe und Ergebnis">
+      <div class="bowl">
+        <canvas id="soup" tabindex="0" role="application" aria-roledescription="Suppenschüssel" aria-label="Suppenschüssel. Mit Maus oder Finger im Kreis rühren. Per Tastatur: Leertaste gedrückt halten." aria-describedby="status"></canvas>
+      </div>
+      <p class="status" id="status"><span id="statusText">Halt die Maus gedrückt und rühr im Kreis.</span></p>
+
+      <div class="serve">
+        <div class="serve-head">
+          <h2>Auf dem Löffel</h2>
+          <span class="meta" id="pwMeta"></span>
+        </div>
+        <output class="pw" id="pw" aria-label="Erzeugtes Passwort"><span class="empty">Noch leer. Rühr erst mal um.</span></output>
+        <div class="actions">
+          <button class="primary" id="copy" type="button" disabled>Kopieren</button>
+          <button id="hide" type="button" aria-pressed="false" disabled>Verdecken</button>
+          <button id="auto" class="grow" type="button">Für mich rühren</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="recipe" aria-labelledby="recipeTitle">
+      <div class="recipe-head">
+        <h2 id="recipeTitle">Rezept</h2>
+        <p class="sub">für eine Portion Passwort</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label for="len">Portion</label>
+          <output id="lenOut" for="len">20 Zeichen</output>
+        </div>
+        <input type="range" id="len" min="8" max="64" step="1" value="20">
+        <div class="scale" aria-hidden="true"><span>8, Snack</span><span>64, Großküche</span></div>
+      </div>
+
+      <fieldset>
+        <legend>Nudelsorten</legend>
+        <div class="sorts">
+          <label class="chip"><input type="checkbox" name="sort" value="lower" checked><span class="sample" aria-hidden="true">abc</span><span class="name">Klein&shy;buchstaben</span><span class="tick" aria-hidden="true"></span></label>
+          <label class="chip"><input type="checkbox" name="sort" value="upper" checked><span class="sample" aria-hidden="true">ABC</span><span class="name">Groß&shy;buchstaben</span><span class="tick" aria-hidden="true"></span></label>
+          <label class="chip"><input type="checkbox" name="sort" value="digit" checked><span class="sample" aria-hidden="true">123</span><span class="name">Zahlen</span><span class="tick" aria-hidden="true"></span></label>
+          <label class="chip"><input type="checkbox" name="sort" value="symbol" checked><span class="sample" aria-hidden="true">#$%</span><span class="name">Sonder&shy;zeichen</span><span class="tick" aria-hidden="true"></span></label>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="ambig" role="switch">
+          <span class="track" aria-hidden="true"></span>
+          <span class="txt"><b>Doppelgänger rausfischen</b><small>I, l, 1, O, 0, o und | sehen sich zu ähnlich.</small></span>
+        </label>
+        <p class="note" id="note" role="alert"></p>
+      </fieldset>
+
+      <div class="strength" aria-live="polite">
+        <div class="row"><span class="grade" id="grade">Sterneküche</span><span class="bits" id="bits">131 Bit</span></div>
+        <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="crack">Garzeit für Angreifer: <strong id="crack">sehr lange</strong></p>
+      </div>
+
+      <details>
+        <summary>Was in der Suppe wirklich passiert</summary>
+        <ul>
+          <li><strong>Zufall:</strong> Jedes Zeichen kommt aus <code>crypto.getRandomValues</code>, dem kryptografischen Zufallsgenerator deines Browsers. Darauf beruht die Sicherheit.</li>
+          <li><strong>Rühren:</strong> Position und Zeitstempel jeder Bewegung landen in einem Pool, werden mit SHA-256 gehasht und per XOR in den Zufall gemischt. Das würzt nach, schwächen kann es den Zufall nicht.</li>
+          <li><strong>Fair verteilt:</strong> Rejection Sampling statt Modulo. Kein Zeichen kommt häufiger vor als ein anderes.</li>
+          <li><strong>Jede Sorte drin:</strong> Es wird neu gezogen, bis jede gewählte Nudelsorte vorkommt. Die Bit-Zahl rechnet das per Inklusion-Exklusion exakt heraus.</li>
+          <li><strong>Garzeit:</strong> Angenommen sind 100 Milliarden Versuche pro Sekunde. Im Schnitt reicht der halbe Suchraum.</li>
+          <li><strong>Dicht:</strong> Die Seite lädt nichts nach und sendet nichts. Eine Content Security Policy verbietet jede Verbindung.</li>
+          <li><strong>Physik:</strong> Nach dem Rühren wandern die tiefen Nudeln zur Mitte. Das ist das Teeblatt-Paradoxon, Einstein hat es 1926 erklärt.</li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+
+  <footer><span>Gekocht mit der Web Crypto API. <a href="https://github.com/DigitalIQ/buchstabensuppe">Quelltext auf GitHub</a></span></footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="sr" id="announce" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Zutaten ----------
+  const SETS = {
+    lower: 'abcdefghijklmnopqrstuvwxyz',
+    upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    digit: '0123456789',
+    symbol: '!#$%&()*+,-./:;<=>?@[]^_{|}~'
+  };
+  const AMBIGUOUS = 'Il1O0o|';
+  const state = { length: 20, use: { lower: true, upper: true, digit: true, symbol: true }, noAmbig: false, password: '', hidden: false };
+
+  const $ = (s) => document.querySelector(s);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+
+  function classes() {
+    return Object.keys(SETS)
+      .filter((k) => state.use[k])
+      .map((k) => ({ key: k, chars: [...SETS[k]].filter((c) => !(state.noAmbig && AMBIGUOUS.includes(c))) }))
+      .filter((c) => c.chars.length);
+  }
+  const alphabet = () => classes().flatMap((c) => c.chars);
+
+  // ---------- Entropie aus dem Rühren ----------
+  const POOL_SIZE = 2048;
+  const pool = new Float64Array(POOL_SIZE * 4);
+  let poolPos = 0, poolCount = 0;
+  function addSample(a, b, c) {
+    const i = (poolPos % POOL_SIZE) * 4;
+    pool[i] = a; pool[i + 1] = b; pool[i + 2] = c; pool[i + 3] = performance.now();
+    poolPos++; poolCount++;
+  }
+  const subtle = globalThis.crypto && crypto.subtle;
+  const sha256 = async (bytes) => new Uint8Array(await subtle.digest('SHA-256', bytes));
+
+  // CSPRNG-Bytes, per XOR gemischt mit einem SHA-256-Strom aus dem Rühr-Pool.
+  // XOR mit unabhängigem CSPRNG-Output kann die Qualität nie unter die des CSPRNG drücken.
+  async function randomBytes(n) {
+    const out = new Uint8Array(n);
+    crypto.getRandomValues(out);
+    if (!subtle || poolCount === 0) return out;
+    const poolBytes = new Uint8Array(pool.buffer.slice(0));
+    const seedIn = new Uint8Array(poolBytes.length + 32);
+    seedIn.set(poolBytes);
+    crypto.getRandomValues(seedIn.subarray(poolBytes.length));
+    const block = new Uint8Array(36);
+    block.set(await sha256(seedIn));
+    const dv = new DataView(block.buffer);
+    for (let off = 0, ctr = 0; off < n; off += 32, ctr++) {
+      dv.setUint32(32, ctr);
+      const ks = await sha256(block);
+      for (let j = 0; j < 32 && off + j < n; j++) out[off + j] ^= ks[j];
+    }
+    block.fill(0); seedIn.fill(0);
+    return out;
+  }
+
+  function pick(view, ref, n) {
+    const limit = Math.floor(0x100000000 / n) * n;
+    while (ref.i + 4 <= view.byteLength) {
+      const v = view.getUint32(ref.i); ref.i += 4;
+      if (v < limit) return v % n;
+    }
+    return -1;
+  }
+
+  async function generatePassword() {
+    const cls = classes();
+    if (!cls.length) return null;
+    const abc = cls.flatMap((c) => c.chars);
+    const L = state.length;
+    for (let attempt = 0; attempt < 1000; attempt++) {
+      const bytes = await randomBytes(L * 4 + 64);
+      const view = new DataView(bytes.buffer);
+      const ref = { i: 0 };
+      let pw = '', ok = true;
+      for (let k = 0; k < L; k++) {
+        const r = pick(view, ref, abc.length);
+        if (r < 0) { ok = false; break; }
+        pw += abc[r];
+      }
+      bytes.fill(0);
+      if (ok && cls.every((c) => c.chars.some((ch) => pw.includes(ch)))) return pw;
+    }
+    return null;
+  }
+
+  // ---------- Stärke ----------
+  function log2Big(x) {
+    if (x <= 0n) return 0;
+    const s = x.toString(2);
+    const k = Math.min(53, s.length);
+    return Math.log2(parseInt(s.slice(0, k), 2)) + (s.length - k);
+  }
+  function entropyBits() {
+    const cls = classes(), k = cls.length;
+    if (!k) return 0;
+    const L = BigInt(state.length);
+    let total = 0n;
+    for (let mask = 1; mask < (1 << k); mask++) {
+      let size = 0, used = 0;
+      for (let j = 0; j < k; j++) if (mask & (1 << j)) { size += cls[j].chars.length; used++; }
+      const term = BigInt(size) ** L;
+      total += (k - used) % 2 === 0 ? term : -term;
+    }
+    return log2Big(total);
+  }
+  const nf = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
+  const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  const sup = (n) => String(n).split('').map((c) => SUP[c] || c).join('');
+  function crackText(bits) {
+    const log10s = (bits - 1) * Math.log10(2) - 11; // 1e11 Versuche/s, halber Suchraum
+    if (log10s < 0) return 'unter einer Sekunde';
+    const s = 10 ** log10s;
+    if (s < 120) return nf.format(s) + ' Sekunden';
+    if (s < 7200) return nf.format(s / 60) + ' Minuten';
+    if (s < 172800) return nf.format(s / 3600) + ' Stunden';
+    if (s < 3.156e7 * 2) return nf.format(s / 86400) + ' Tage';
+    const log10y = log10s - Math.log10(3.156e7);
+    if (log10y < 6) return nf.format(10 ** log10y) + ' Jahre';
+    const e = Math.floor(log10y), m = 10 ** (log10y - e);
+    const txt = m.toFixed(1).replace('.', ',') + ' × 10' + sup(e) + ' Jahre';
+    return log10y > 10.14 ? txt + '. Das Universum ist 1,4 × 10¹⁰ Jahre alt.' : txt;
+  }
+  const GRADES = [
+    { max: 45, name: 'Wassersuppe', on: 1, c: 'var(--tomato)' },
+    { max: 60, name: 'Tütensuppe', on: 2, c: '#e08a2c' },
+    { max: 80, name: 'Hausmannskost', on: 3, c: '#d1a62a' },
+    { max: 110, name: 'Omas Sonntagssuppe', on: 4, c: 'var(--herb)' },
+    { max: Infinity, name: 'Sterneküche', on: 5, c: 'var(--herb)' }
+  ];
+  function updateInfo() {
+    const bits = entropyBits();
+    const g = GRADES.find((x) => bits < x.max);
+    $('#grade').textContent = g.name;
+    $('#bits').textContent = (bits < 100 ? bits.toFixed(1).replace('.', ',') : Math.round(bits)) + ' Bit';
+    $('#meter').querySelectorAll('i').forEach((el, i) => { el.classList.toggle('on', i < g.on); el.style.setProperty('--c', g.c); });
+    $('#crack').textContent = crackText(bits);
+  }
+
+  // ---------- Ausgabe ----------
+  const pwEl = $('#pw');
+  const kind = (c) => (SETS.digit.includes(c) ? 'd' : SETS.symbol.includes(c) ? 's' : 'l');
+  function renderPassword(animate) {
+    pwEl.textContent = '';
+    pwEl.classList.remove('plop');
+    const frag = document.createDocumentFragment();
+    [...state.password].forEach((c, i) => {
+      const s = document.createElement('span');
+      s.className = 'ch ' + kind(c);
+      s.style.setProperty('--i', i);
+      s.textContent = c;
+      frag.appendChild(s);
+    });
+    pwEl.appendChild(frag);
+    if (animate && !reduceMotion) { void pwEl.offsetWidth; pwEl.classList.add('plop'); }
+    pwEl.classList.toggle('is-hidden', state.hidden);
+    $('#pwMeta').textContent = state.password.length + ' Zeichen';
+    $('#copy').disabled = false;
+    $('#hide').disabled = false;
+  }
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+  const announce = (msg) => { $('#announce').textContent = ''; setTimeout(() => { $('#announce').textContent = msg; }, 30); };
+
+  let generating = false;
+  async function serve(viaStir) {
+    if (generating) return;
+    generating = true;
+    try {
+      const pw = await generatePassword();
+      if (!pw) { toast('Da ist was angebrannt. Bitte nochmal rühren.'); return; }
+      state.password = pw;
+      renderPassword(true);
+      servedAt = performance.now();
+      if (viaStir) plop();
+      // Die Nudel im Löffel ist Deko und hat mit dem Passwort nichts zu tun
+      const abc = alphabet();
+      spoon.char = abc[Math.floor(Math.random() * abc.length)];
+      if (navigator.vibrate && coarse) navigator.vibrate(18);
+      announce('Neues Passwort mit ' + pw.length + ' Zeichen liegt auf dem Löffel.');
+    } finally { generating = false; }
+  }
+
+  $('#copy').addEventListener('click', async () => {
+    if (!state.password) return;
+    try {
+      await navigator.clipboard.writeText(state.password);
+    } catch {
+      const r = document.createRange(); r.selectNodeContents(pwEl);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      document.execCommand('copy'); sel.removeAllRanges();
+    }
+    toast('Kopiert. Ab damit in den Passwortmanager.');
+  });
+  $('#hide').addEventListener('click', (e) => {
+    state.hidden = !state.hidden;
+    e.currentTarget.setAttribute('aria-pressed', String(state.hidden));
+    e.currentTarget.textContent = state.hidden ? 'Zeigen' : 'Verdecken';
+    pwEl.classList.toggle('is-hidden', state.hidden);
+  });
+
+  // ---------- Rezept ----------
+  const len = $('#len');
+  function syncLen() {
+    state.length = +len.value;
+    $('#lenOut').textContent = state.length + ' Zeichen';
+    len.style.setProperty('--fill', ((state.length - 8) / 56 * 100) + '%');
+  }
+  let regenTimer;
+  function recipeChanged() {
+    updateInfo();
+    reseasonSoup();
+    if (state.password) {
+      clearTimeout(regenTimer);
+      regenTimer = setTimeout(() => serve(false), 120);
+    }
+  }
+  len.addEventListener('input', () => { syncLen(); recipeChanged(); });
+  document.querySelectorAll('input[name=sort]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const others = [...document.querySelectorAll('input[name=sort]')].filter((x) => x !== cb && x.checked);
+      if (!cb.checked && !others.length) {
+        cb.checked = true;
+        const chip = cb.closest('.chip');
+        chip.classList.remove('nope'); void chip.offsetWidth; chip.classList.add('nope');
+        $('#note').textContent = 'Ohne Nudeln ist das nur Brühe. Eine Sorte muss rein.';
+        return;
+      }
+      $('#note').textContent = '';
+      state.use[cb.value] = cb.checked;
+      recipeChanged();
+    });
+  });
+  $('#ambig').addEventListener('change', (e) => { state.noAmbig = e.target.checked; recipeChanged(); });
+
+  // ---------- Titel aus Nudeln ----------
+  (function noodleTitle() {
+    const h = $('#title');
+    const text = h.textContent;
+    h.textContent = '';
+    [...text].forEach((c) => {
+      const s = document.createElement('span');
+      s.setAttribute('aria-hidden', 'true');
+      s.textContent = c;
+      s.style.setProperty('--r', (Math.random() * 12 - 6).toFixed(1) + 'deg');
+      s.style.setProperty('--y', (Math.random() * 8 - 4).toFixed(1) + 'px');
+      h.appendChild(s);
+    });
+  })();
+
+  // ---------- Suppe ----------
+  const canvas = $('#soup');
+  const ctx = canvas.getContext('2d');
+  const FONT = '"Arial Rounded MT Bold", ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif';
+  const RB = 0.36, RIN = 0.395, ROUT = 0.455; // Brühe, Innenrand, Außenrand (Anteil der Kantenlänge)
+  const NEED = Math.PI * 4;                   // zwei volle Runden
+  let W = 0, CX = 0, dpr = 1;
+  let bowlLayer, surfaceLayer, steamSprite, fatSprite, carrotSprites = [], parsleySprites = [], strandSprites = [];
+  const glyphCache = new Map();
+  const items = [];
+  const ripples = [], drops = [], puffs = [];
+  let omega = 0, angVel = 0, progress = 0, lastAng = null, hasStirred = false, servedAt = -1e9;
+  let sloshUntil = 0, ccwUntil = 0, ccwShown = false, ccwTime = 0, focused = false;
+  const spoon = { x: 0.15, y: 0.17, px: 0.15, py: 0.17, vx: 0, vy: 0, ang: 0.85, char: 'A' };
+  const input = { active: false, x: 0, y: 0, key: false, auto: false, autoAng: 0 };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
+
+  function withShadow(src, blur, oy, color) {
+    const pad = Math.ceil(blur * 2 + oy);
+    const c = mk(src.width + pad * 2, src.height + pad * 2);
+    const g = c.getContext('2d');
+    g.shadowColor = color; g.shadowBlur = blur; g.shadowOffsetY = oy;
+    g.drawImage(src, pad, pad);
+    return c;
+  }
+
+  function makeGlyph(ch) {
+    const fs = 0.05 * W;
+    const probe = mk(1, 1).getContext('2d');
+    probe.font = `900 ${fs}px ${FONT}`;
+    const pad = fs * 0.2;
+    const w = probe.measureText(ch).width + pad * 2, h = fs * 1.2 + pad * 2;
+    const c = mk(w, h), g = c.getContext('2d');
+    g.font = `900 ${fs}px ${FONT}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const x = c.width / 2, y = c.height / 2 + fs * 0.05;
+    g.strokeStyle = '#c38a2c'; g.lineWidth = fs * 0.2; g.strokeText(ch, x, y);
+    g.fillStyle = '#f7d98a'; g.fillText(ch, x, y);
+    g.globalCompositeOperation = 'source-atop';
+    const lg = g.createLinearGradient(0, 0, c.width, c.height);
+    lg.addColorStop(0, 'rgba(255,250,228,.65)'); lg.addColorStop(.45, 'rgba(255,240,200,0)'); lg.addColorStop(1, 'rgba(140,80,10,.35)');
+    g.fillStyle = lg; g.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(150,95,25,${rnd(.05, .2)})`; g.fillRect(rnd(0, c.width), rnd(0, c.height), fs * .035, fs * .035); }
+    return withShadow(c, fs * 0.12, fs * 0.06, 'rgba(80,40,0,.5)');
+  }
+  function glyph(ch) {
+    let s = glyphCache.get(ch);
+    if (!s) { s = makeGlyph(ch); glyphCache.set(ch, s); }
+    return s;
+  }
+
+  function makeStrand() {
+    const len = rnd(0.1, 0.15) * W, amp = rnd(0.006, 0.011) * W, th = 0.011 * W, freq = rnd(1.2, 2.4), ph = rnd(0, 6.28);
+    const pad = th * 1.5;
+    const c = mk(len + pad * 2, amp * 2 + pad * 2), g = c.getContext('2d');
+    const pts = [];
+    for (let t = 0; t <= 1.0001; t += 0.03) pts.push([pad + t * len, c.height / 2 + Math.sin(t * Math.PI * 2 * freq + ph) * amp]);
+    const path = (dy) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + dy) : g.moveTo(x, y + dy))); };
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    path(0); g.strokeStyle = '#c38a2c'; g.lineWidth = th * 1.3; g.stroke();
+    path(0); g.strokeStyle = '#f3d281'; g.lineWidth = th; g.stroke();
+    path(-th * 0.22); g.strokeStyle = 'rgba(255,250,228,.7)'; g.lineWidth = th * 0.28; g.stroke();
+    return withShadow(c, th * 0.8, th * 0.3, 'rgba(80,40,0,.45)');
+  }
+  function makeCarrot() {
+    const s = rnd(0.018, 0.026) * W, c = mk(s * 1.6, s * 1.6), g = c.getContext('2d');
+    const o = s * 0.3, r = s * 0.25;
+    g.beginPath(); g.roundRect ? g.roundRect(o, o, s, s, r) : g.rect(o, o, s, s);
+    const lg = g.createLinearGradient(o, o, o + s, o + s);
+    lg.addColorStop(0, '#ffa257'); lg.addColorStop(1, '#cf5a14');
+    g.fillStyle = lg; g.fill();
+    g.strokeStyle = 'rgba(160,60,10,.5)'; g.lineWidth = s * 0.06; g.stroke();
+    g.fillStyle = 'rgba(255,230,200,.55)'; g.beginPath(); g.ellipse(o + s * .3, o + s * .28, s * .16, s * .09, -.6, 0, 7); g.fill();
+    return withShadow(c, s * .3, s * .12, 'rgba(80,30,0,.45)');
+  }
+  function makeParsley() {
+    const s = rnd(0.01, 0.017) * W, c = mk(s * 2.4, s * 2.4), g = c.getContext('2d');
+    g.beginPath();
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, rr = s * rnd(0.45, 0.95);
+      const x = c.width / 2 + Math.cos(a) * rr, y = c.height / 2 + Math.sin(a) * rr;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.closePath();
+    g.fillStyle = Math.random() < .5 ? '#3e7a2b' : '#58973a'; g.fill();
+    g.strokeStyle = 'rgba(20,60,10,.5)'; g.lineWidth = s * .08; g.stroke();
+    return c;
+  }
+  function makeFat() {
+    const r = 0.02 * W, c = mk(r * 2.4, r * 2.4), g = c.getContext('2d'), m = c.width / 2;
+    const rg = g.createRadialGradient(m - r * .2, m - r * .2, 0, m, m, r);
+    rg.addColorStop(0, 'rgba(255,236,160,.06)'); rg.addColorStop(.8, 'rgba(255,226,140,.22)'); rg.addColorStop(1, 'rgba(255,246,210,.55)');
+    g.fillStyle = rg; g.beginPath(); g.arc(m, m, r, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(160,100,20,.25)'; g.lineWidth = r * .08; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = r * .14; g.lineCap = 'round';
+    g.beginPath(); g.arc(m, m, r * .62, Math.PI * 1.1, Math.PI * 1.45); g.stroke();
+    return c;
+  }
+  function makeSteam() {
+    const r = 0.12 * W, c = mk(r * 2, r * 2), g = c.getContext('2d');
+    const rg = g.createRadialGradient(r, r, 0, r, r, r);
+    rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, r * 2, r * 2);
+    return c;
+  }
+
+  function buildBowl() {
+    const c = mk(W, W), g = c.getContext('2d'), m = W / 2;
+    const P = (v) => v * W;
+    // Schatten auf der Tischdecke
+    const sh = g.createRadialGradient(m + P(.02), m + P(.035), P(ROUT * .7), m + P(.02), m + P(.035), P(ROUT * 1.1));
+    sh.addColorStop(0, 'rgba(20,30,45,.42)'); sh.addColorStop(1, 'rgba(20,30,45,0)');
+    g.fillStyle = sh; g.fillRect(0, 0, W, W);
+    // Rand aus Keramik
+    const rim = g.createRadialGradient(m - P(.08), m - P(.1), P(.05), m, m, P(ROUT));
+    rim.addColorStop(0, '#ffffff'); rim.addColorStop(.85, '#f4efe3'); rim.addColorStop(1, '#d9d0bd');
+    g.fillStyle = rim; g.beginPath(); g.arc(m, m, P(ROUT), 0, 7); g.fill();
+    g.strokeStyle = 'rgba(120,105,80,.35)'; g.lineWidth = P(.003); g.stroke();
+    // Glanz oben links
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = P(.006); g.lineCap = 'round';
+    g.beginPath(); g.arc(m, m, P(ROUT - .012), Math.PI * 1.05, Math.PI * 1.42); g.stroke();
+    // Kobaltlinien
+    const r1 = RIN + (ROUT - RIN) * .16, r2 = RIN + (ROUT - RIN) * .84, rt = (RIN + ROUT) / 2;
+    g.strokeStyle = 'rgba(42,79,160,.85)'; g.lineWidth = P(.0028);
+    [r1, r2].forEach((r) => { g.beginPath(); g.arc(m, m, P(r), 0, 7); g.stroke(); });
+    // "nudel" binär rundherum
+    const bin = '01101110 01110101 01100100 01100101 01101100 ';
+    const fs = P((ROUT - RIN) * .34);
+    g.font = `700 ${fs}px ui-monospace, Menlo, Consolas, monospace`;
+    g.fillStyle = 'rgba(42,79,160,.8)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const R = P(rt), step = (g.measureText('0').width + fs * .18) / R;
+    for (let a = -Math.PI / 2, i = 0; a < Math.PI * 1.5 - step * .5; a += step, i++) {
+      const ch = bin[i % bin.length];
+      if (ch === ' ') continue;
+      g.save(); g.translate(m + Math.cos(a) * R, m + Math.sin(a) * R); g.rotate(a + Math.PI / 2); g.fillText(ch, 0, 0); g.restore();
+    }
+    // Innenwand
+    const wall = g.createRadialGradient(m, m, P(RB), m, m, P(RIN));
+    wall.addColorStop(0, '#cdbfa3'); wall.addColorStop(1, '#efe8da');
+    g.fillStyle = wall; g.beginPath(); g.arc(m, m, P(RIN), 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(m, m, P(RIN), 0, 7); g.clip();
+    const dir = g.createLinearGradient(m - P(RIN), m - P(RIN), m + P(RIN), m + P(RIN));
+    dir.addColorStop(0, 'rgba(70,55,30,.32)'); dir.addColorStop(.55, 'rgba(70,55,30,0)'); dir.addColorStop(1, 'rgba(255,255,255,.25)');
+    g.fillStyle = dir; g.fillRect(0, 0, W, W); g.restore();
+    // Brühe
+    const br = g.createRadialGradient(m - P(.05), m - P(.06), P(.02), m, m, P(RB));
+    br.addColorStop(0, '#f0b851'); br.addColorStop(.7, '#e09a33'); br.addColorStop(1, '#c97f22');
+    g.fillStyle = br; g.beginPath(); g.arc(m, m, P(RB), 0, 7); g.fill();
+    g.save(); g.clip();
+    for (let i = 0; i < 900; i++) {
+      const a = rnd(0, 7), r = Math.sqrt(Math.random()) * P(RB);
+      g.fillStyle = Math.random() < .5 ? 'rgba(255,230,160,.08)' : 'rgba(150,80,10,.07)';
+      g.fillRect(m + Math.cos(a) * r, m + Math.sin(a) * r, P(.004), P(.004));
+    }
+    g.restore();
+    return c;
+  }
+
+  function buildSurface() {
+    const c = mk(W, W), g = c.getContext('2d'), m = W / 2, P = (v) => v * W;
+    // Schatten der Wand auf der Brühe (Licht von oben links)
+    const s = g.createRadialGradient(m + P(.035), m + P(.04), P(RB * .8), m + P(.02), m + P(.025), P(RB * 1.05));
+    s.addColorStop(0, 'rgba(70,35,0,0)'); s.addColorStop(1, 'rgba(70,35,0,.42)');
+    g.fillStyle = s; g.beginPath(); g.arc(m, m, P(RB), 0, 7); g.fill();
+    // Spiegelung des Lichts
+    g.save(); g.translate(m - P(.12), m - P(.14)); g.rotate(-.6); g.scale(1, .45);
+    const hl = g.createRadialGradient(0, 0, 0, 0, 0, P(.1));
+    hl.addColorStop(0, 'rgba(255,255,240,.35)'); hl.addColorStop(1, 'rgba(255,255,240,0)');
+    g.fillStyle = hl; g.beginPath(); g.arc(0, 0, P(.1), 0, 7); g.fill(); g.restore();
+    // Meniskus
+    g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = P(.003);
+    g.beginPath(); g.arc(m, m, P(RB - .002), Math.PI * .1, Math.PI * .7); g.stroke();
+    return c;
+  }
+
+  function seedSoup() {
+    items.length = 0;
+    const abc = alphabet();
+    const place = (o, edge = .03) => { const a = rnd(0, 7), r = Math.sqrt(Math.random()) * (RB - edge); o.x = Math.cos(a) * r; o.y = Math.sin(a) * r; o.r0 = r; o.vx = 0; o.vy = 0; o.rot = rnd(0, 7); o.spin = rnd(-.4, .4); o.pop = 0; return o; };
+    for (let i = 0; i < 64; i++) {
+      const ch = abc[Math.floor(Math.random() * abc.length)];
+      items.push(place({ kind: 'g', ch, depth: Math.pow(Math.random(), 1.2), scale: rnd(.85, 1.12) }));
+    }
+    for (let i = 0; i < 8; i++) items.push(place({ kind: 'st', n: i % strandSprites.length, depth: rnd(.2, 1), scale: rnd(.9, 1.1) }, .06));
+    for (let i = 0; i < 12; i++) items.push(place({ kind: 'ca', n: i % carrotSprites.length, depth: rnd(.1, 1), scale: rnd(.85, 1.1) }));
+    for (let i = 0; i < 22; i++) items.push(place({ kind: 'pa', n: i % parsleySprites.length, depth: rnd(0, .5), scale: rnd(.7, 1.2) }));
+    items.sort((a, b) => b.depth - a.depth);
+    for (let i = 0; i < 20; i++) items.push(place({ kind: 'fat', depth: -1, scale: rnd(.25, 1) }));
+  }
+
+  function reseasonSoup() {
+    const abc = alphabet();
+    if (!abc.length) return;
+    const now = performance.now();
+    items.forEach((it) => { if (it.kind === 'g') it.swapAt = now + rnd(0, reduceMotion ? 0 : 700); });
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const size = Math.round(rect.width);
+    if (!size) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const nw = Math.round(size * dpr);
+    if (nw === W) return;
+    W = nw; CX = W / 2;
+    canvas.width = W; canvas.height = W;
+    glyphCache.clear();
+    strandSprites = [0, 1, 2, 3].map(makeStrand);
+    carrotSprites = [0, 1, 2].map(makeCarrot);
+    parsleySprites = [0, 1, 2, 3].map(makeParsley);
+    fatSprite = makeFat(); steamSprite = makeSteam();
+    bowlLayer = buildBowl(); surfaceLayer = buildSurface();
+    if (!items.length) seedSoup();
+  }
+
+  function spriteOf(it) {
+    switch (it.kind) {
+      case 'g': return glyph(it.ch);
+      case 'st': return strandSprites[it.n];
+      case 'ca': return carrotSprites[it.n];
+      case 'pa': return parsleySprites[it.n];
+      default: return fatSprite;
+    }
+  }
+
+  // ---------- Eingabe ----------
+  function toNorm(e) {
+    const r = canvas.getBoundingClientRect();
+    let x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    const d = Math.hypot(x, y), lim = RB * .86;
+    if (d > lim) { x *= lim / d; y *= lim / d; }
+    return [x, y];
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    input.active = true;
+    [input.x, input.y] = toNorm(e);
+    canvas.classList.add('stirring');
+    addSample(e.clientX, e.clientY, e.timeStamp);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!input.active) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs) addSample(ev.clientX, ev.clientY, ev.timeStamp + (ev.pressure || 0));
+    [input.x, input.y] = toNorm(e);
+  });
+  const release = () => { input.active = false; canvas.classList.remove('stirring'); };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('lostpointercapture', release);
+  canvas.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!input.key) input.autoAng = Math.atan2(spoon.y, spoon.x); input.key = true; }
+  });
+  canvas.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') input.key = false; });
+  canvas.addEventListener('focus', () => { focused = true; });
+  canvas.addEventListener('blur', () => { focused = false; input.key = false; });
+  $('#auto').addEventListener('click', () => {
+    if (reduceMotion) { serve(false); return; }
+    input.autoAng = Math.atan2(spoon.y, spoon.x);
+    input.auto = true;
+    canvas.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  // ---------- Physik ----------
+  function plop() {
+    if (reduceMotion) return;
+    ripples.push({ x: 0, y: 0, age: 0, life: 1.1, max: .3, w: .006 });
+    items.forEach((it) => {
+      const r = Math.hypot(it.x, it.y) || 1e-3;
+      const f = (1 - Math.max(0, it.depth)) * .35 + .05;
+      it.vx += it.x / r * f; it.vy += it.y / r * f; it.pop = .25;
+    });
+    for (let i = 0; i < 4; i++) puffs.push(newPuff(true));
+  }
+  function newPuff(burst) {
+    const a = rnd(0, 7), r = Math.sqrt(Math.random()) * RB * .8;
+    return { x: Math.cos(a) * r, y: Math.sin(a) * r, age: 0, life: rnd(3.5, 6.5), s: rnd(.7, 1.4), dx: rnd(-.012, .012), peak: burst ? .16 : rnd(.05, .09) };
+  }
+
+  function update(dt, now) {
+    const engaged = input.active || input.key || input.auto;
+    // Löffel-Ziel
+    let tx, ty;
+    if (input.active) { tx = input.x; ty = input.y; }
+    else if (input.key || input.auto) {
+      input.autoAng += 7.2 * dt;
+      const r = RB * (.55 + .06 * Math.sin(now / 260));
+      tx = Math.cos(input.autoAng) * r; ty = Math.sin(input.autoAng) * r;
+      addSample(tx * 1e6, ty * 1e6, now);
+    } else { tx = .15; ty = .17; }
+    spoon.px = spoon.x; spoon.py = spoon.y;
+    const follow = Math.min(1, dt * (engaged ? 28 : 3));
+    spoon.x += (tx - spoon.x) * follow; spoon.y += (ty - spoon.y) * follow;
+    spoon.vx = (spoon.x - spoon.px) / dt; spoon.vy = (spoon.y - spoon.py) / dt;
+    const sr = Math.hypot(spoon.x, spoon.y);
+    if (sr > .03) {
+      let target = Math.atan2(spoon.y, spoon.x) + .3;
+      let d = target - spoon.ang; d = Math.atan2(Math.sin(d), Math.cos(d));
+      spoon.ang += d * Math.min(1, dt * 8);
+    }
+
+    // Rührfortschritt
+    if (engaged && sr > RB * .15) {
+      const a = Math.atan2(spoon.y, spoon.x);
+      if (lastAng !== null) {
+        let d = a - lastAng; d = Math.atan2(Math.sin(d), Math.cos(d));
+        d = Math.max(-.5, Math.min(.5, d));
+        progress += Math.abs(d);
+        angVel += (d / dt - angVel) * Math.min(1, dt * 10);
+        if (Math.abs(d) > 0.002) hasStirred = true;
+      }
+      lastAng = a;
+      if (Math.random() < dt * 14 && Math.hypot(spoon.vx, spoon.vy) > .05) ripples.push({ x: spoon.x, y: spoon.y, age: 0, life: .9, max: .06, w: .003 });
+      ccwTime = input.active && angVel < -1.5 ? ccwTime + dt : 0;
+      if (ccwTime > .6 && !ccwShown) { ccwShown = true; ccwUntil = now + 2600; }
+      if (Math.abs(angVel) > 13) {
+        sloshUntil = now + 1400;
+        if (Math.random() < dt * 30 && drops.length < 60) {
+          const a2 = Math.atan2(spoon.y, spoon.x) + rnd(-.3, .3), sp = rnd(.55, .95);
+          drops.push({ x: Math.cos(a2) * RB * .95, y: Math.sin(a2) * RB * .95, vx: Math.cos(a2) * sp - Math.sin(a2) * Math.sign(angVel) * .2, vy: Math.sin(a2) * sp + Math.cos(a2) * Math.sign(angVel) * .2, age: 0, life: rnd(2.5, 4), r: rnd(.004, .009) });
+        }
+      }
+      if (progress >= NEED) {
+        progress = 0;
+        if (input.auto) input.auto = false;
+        serve(true);
+      }
+    } else {
+      lastAng = null;
+      angVel *= Math.exp(-dt * 6);
+    }
+    if (engaged) omega += (angVel * .55 - omega) * Math.min(1, dt * 1.3);
+    else omega *= Math.exp(-dt * .45);
+    omega = Math.max(-9, Math.min(9, omega));
+
+    // Teilchen
+    const spSpeed = Math.hypot(spoon.vx, spoon.vy);
+    for (const it of items) {
+      if (it.swapAt && now >= it.swapAt) {
+        const abc = alphabet();
+        it.ch = abc[Math.floor(Math.random() * abc.length)]; it.swapAt = 0; it.pop = .3;
+      }
+      const deep = Math.max(0, it.depth);
+      // Wirbel als exakte Drehung, damit nichts numerisch nach außen driftet
+      const turn = omega * (1 - .3 * deep) * dt;
+      const cs = Math.cos(turn), sn = Math.sin(turn);
+      const nx0 = it.x * cs - it.y * sn; it.y = it.x * sn + it.y * cs; it.x = nx0;
+      const damp = Math.exp(-dt * 2.4);
+      it.vx *= damp; it.vy *= damp;
+      // Weiche Rückkehr zum eigenen Radius. Teeblatt-Paradoxon: tiefe Teilchen
+      // wandern zur Mitte, solange die Suppe dreht
+      const r = Math.hypot(it.x, it.y) || 1e-6;
+      const tea = deep > .5 ? Math.min(.75, Math.abs(omega) * .09) * deep : 0;
+      const dr = it.r0 * (1 - tea) - r;
+      it.vx += it.x / r * dr * .9 * dt; it.vy += it.y / r * dr * .9 * dt;
+      it.vx += rnd(-1, 1) * .03 * dt; it.vy += rnd(-1, 1) * .03 * dt;
+      if (engaged) {
+        const dx = it.x - spoon.x, dy = it.y - spoon.y, d = Math.hypot(dx, dy) || 1e-6, R = .075;
+        if (d < R) {
+          const f = 1 - d / R, km = Math.min(1, dt * 9) * f;
+          it.vx += (spoon.vx - it.vx) * km * (1 - deep * .4) + dx / d * f * .9 * dt * (1 + spSpeed);
+          it.vy += (spoon.vy - it.vy) * km * (1 - deep * .4) + dy / d * f * .9 * dt * (1 + spSpeed);
+        }
+      }
+      it.x += it.vx * dt; it.y += it.vy * dt;
+      const rr = Math.hypot(it.x, it.y), lim = RB - (it.kind === 'st' ? .045 : .02);
+      if (rr > lim) {
+        const nx = it.x / rr, ny = it.y / rr;
+        it.x = nx * lim; it.y = ny * lim;
+        const vr = it.vx * nx + it.vy * ny;
+        if (vr > 0) { it.vx -= 1.5 * vr * nx; it.vy -= 1.5 * vr * ny; }
+      }
+      it.rot += turn + it.spin * .3 * dt;
+      it.pop *= Math.exp(-dt * 7);
+    }
+
+    for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].age += dt; if (ripples[i].age > ripples[i].life) ripples.splice(i, 1); }
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i]; d.age += dt;
+      const fly = Math.exp(-dt * 4.5); d.vx *= fly; d.vy *= fly;
+      d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.age > d.life) drops.splice(i, 1);
+    }
+    if (!reduceMotion) {
+      if (puffs.length < 7 && Math.random() < dt * 1.5) puffs.push(newPuff(false));
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i]; p.age += dt; p.y -= .018 * dt; p.x += p.dx * dt;
+        if (p.age > p.life) puffs.splice(i, 1);
+      }
+    }
+  }
+
+  // ---------- Zeichnen ----------
+  function drawSprite(sp, x, y, rot, s, alpha) {
+    const c = Math.cos(rot) * s, si = Math.sin(rot) * s;
+    ctx.globalAlpha = alpha;
+    ctx.setTransform(c, si, -si, c, CX + x * W, CX + y * W);
+    ctx.drawImage(sp, -sp.width / 2, -sp.height / 2);
+  }
+
+  function drawSpoon(now) {
+    const P = (v) => v * W;
+    const x = CX + spoon.x * W, y = CX + spoon.y * W, a = spoon.ang;
+    const ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;
+    const bl = P(.052), bw = P(.036);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    // Laffe, halb eingetaucht
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(a);
+    const mg = ctx.createLinearGradient(0, -bw, 0, bw);
+    mg.addColorStop(0, '#f6f8fb'); mg.addColorStop(.35, '#b9c1cc'); mg.addColorStop(.6, '#e9edf2'); mg.addColorStop(1, '#8e98a6');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(0, 0, bl, bw, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(224,154,51,.78)'; ctx.beginPath(); ctx.ellipse(-bl * .06, 0, bl * .8, bw * .74, 0, 0, 7); ctx.fill();
+    const gs = glyph(spoon.char);
+    ctx.save(); ctx.rotate(-a + .3 * Math.sin(now / 900)); ctx.globalAlpha = .95;
+    const gsc = .62; ctx.drawImage(gs, -gs.width * gsc / 2, -gs.height * gsc / 2, gs.width * gsc, gs.height * gsc); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = P(.003);
+    ctx.beginPath(); ctx.ellipse(0, 0, bl * .96, bw * .94, 0, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+    ctx.restore();
+    // Stiel, kommt der Kamera entgegen und wird dabei breiter
+    const n0x = x + ux * bl * .92, n0y = y + uy * bl * .92;
+    const L = P(.21), e1x = n0x + ux * L, e1y = n0y + uy * L;
+    const w0 = P(.007), w1 = P(.022);
+    ctx.save();
+    ctx.shadowColor = 'rgba(20,25,35,.38)'; ctx.shadowBlur = P(.025); ctx.shadowOffsetX = P(.022); ctx.shadowOffsetY = P(.03);
+    const hg = ctx.createLinearGradient(n0x + vx * w1, n0y + vy * w1, n0x - vx * w1, n0y - vy * w1);
+    hg.addColorStop(0, '#f6f8fb'); hg.addColorStop(.45, '#aeb7c3'); hg.addColorStop(.6, '#e3e8ee'); hg.addColorStop(1, '#808b9a');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.moveTo(n0x + vx * w0, n0y + vy * w0);
+    ctx.lineTo(e1x + vx * w1, e1y + vy * w1);
+    ctx.arc(e1x, e1y, w1, a + Math.PI / 2, a - Math.PI / 2, true);
+    ctx.lineTo(n0x - vx * w0, n0y - vy * w0);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = P(.003); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(n0x + ux * L * .2 + vx * w0, n0y + uy * L * .2 + vy * w0); ctx.lineTo(e1x - ux * w1 + vx * w1 * .5, e1y - uy * w1 + vy * w1 * .5); ctx.stroke();
+  }
+
+  function drawHint(now) {
+    const P = (v) => v * W;
+    const t = now / 1000, al = .55 + .25 * Math.sin(t * 2.4);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = al;
+    const r = P(.2), a0 = -Math.PI / 2 + (t * .8) % (Math.PI * 2), a1 = a0 + 4.6;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = P(.009); ctx.lineCap = 'round';
+    ctx.setLineDash([P(.022), P(.018)]);
+    ctx.beginPath(); ctx.arc(CX, CX, r, a0, a1); ctx.stroke(); ctx.setLineDash([]);
+    const hx = CX + Math.cos(a1) * r, hy = CX + Math.sin(a1) * r, tx = -Math.sin(a1), ty = Math.cos(a1), s = P(.03);
+    ctx.fillStyle = '#fff'; ctx.beginPath();
+    ctx.moveTo(hx + tx * s, hy + ty * s);
+    ctx.lineTo(hx - tx * s * .3 + Math.cos(a1) * s * .9, hy - ty * s * .3 + Math.sin(a1) * s * .9);
+    ctx.lineTo(hx - tx * s * .3 - Math.cos(a1) * s * .9, hy - ty * s * .3 - Math.sin(a1) * s * .9);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = Math.min(1, al + .2);
+    ctx.font = `900 ${P(.046)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = P(.012); ctx.strokeStyle = 'rgba(120,70,10,.55)'; ctx.lineJoin = 'round';
+    ctx.strokeText('rühren', CX, CX); ctx.fillStyle = '#fff'; ctx.fillText('rühren', CX, CX);
+  }
+
+  function draw(now) {
+    const P = (v) => v * W;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, W, W);
+    // Tropfen auf der Tischdecke unter allem
+    for (const d of drops) {
+      const al = Math.min(1, (d.life - d.age) / 1.2);
+      ctx.globalAlpha = al * .85; ctx.fillStyle = '#e3a63c';
+      ctx.beginPath(); ctx.arc(CX + d.x * W, CX + d.y * W, P(d.r), 0, 7); ctx.fill();
+      ctx.globalAlpha = al * .8; ctx.fillStyle = 'rgba(255,245,210,.9)';
+      ctx.beginPath(); ctx.arc(CX + d.x * W - P(d.r * .3), CX + d.y * W - P(d.r * .3), P(d.r * .3), 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bowlLayer, 0, 0);
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(CX, CX, P(RB), 0, 7); ctx.clip();
+    for (const it of items) {
+      const deep = Math.max(0, it.depth);
+      const alpha = it.kind === 'fat' ? .9 : 1 - deep * .55;
+      drawSprite(spriteOf(it), it.x, it.y, it.rot, it.scale * (1 + it.pop), alpha);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const r of ripples) {
+      const t = r.age / r.life, e = 1 - Math.pow(1 - t, 3);
+      ctx.globalAlpha = .45 * (1 - t); ctx.strokeStyle = '#fff5d6'; ctx.lineWidth = P(r.w) * (1 - t * .6);
+      ctx.beginPath(); ctx.arc(CX + r.x * W, CX + r.y * W, P(r.max) * e + 1, 0, 7); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(surfaceLayer, 0, 0);
+    ctx.restore();
+
+    // Rührgrad auf dem Rand
+    if (progress > 0.01) {
+      const rt = P((RIN + ROUT) / 2);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = .93;
+      ctx.strokeStyle = '#d6452b'; ctx.lineWidth = P((ROUT - RIN) * .58); ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(214,69,43,.55)'; ctx.shadowBlur = P(.015);
+      ctx.beginPath(); ctx.arc(CX, CX, rt, -Math.PI / 2, -Math.PI / 2 + Math.min(1, progress / NEED) * Math.PI * 2); ctx.stroke();
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+    }
+    if (!hasStirred && !input.active && !input.auto && !input.key && !reduceMotion) drawHint(now);
+    drawSpoon(now);
+
+    // Dampf
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const p of puffs) {
+      const t = p.age / p.life;
+      ctx.globalAlpha = p.peak * Math.sin(Math.PI * t);
+      const s = steamSprite.width * p.s * (.7 + t * .6);
+      ctx.drawImage(steamSprite, CX + p.x * W - s / 2, CX + p.y * W - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- Statuszeile ----------
+  const statusText = $('#statusText');
+  let lastStatus = '';
+  function setStatus(s) { if (s !== lastStatus) { statusText.textContent = s; lastStatus = s; } }
+  function status(now) {
+    const engaged = input.active || input.key || input.auto;
+    const pct = Math.min(99, Math.floor(progress / NEED * 100));
+    if (now - servedAt < 2400) return setStatus('Frisch serviert. Weiterrühren schöpft die nächste Portion.');
+    if (now < sloshUntil) return setStatus('Vorsicht, das schwappt über! Etwas langsamer.');
+    if (now < ccwUntil) return setStatus('Gegen den Uhrzeigersinn. Geht auch, Oma guckt nur komisch.');
+    if (engaged) {
+      const quip = pct < 34 ? 'Die Nudeln kommen in Schwung.' : pct < 67 ? 'Schön gleichmäßig weiter.' : 'Gleich al dente.';
+      return setStatus(`Rührgrad ${pct} %. ${quip}`);
+    }
+    if (progress > .05) return setStatus(`Rührgrad ${pct} %. Weiterrühren, sonst wird's kalt.`);
+    if (state.password) return setStatus('Serviert. Weiterrühren schöpft die nächste Portion.');
+    if (focused) return setStatus('Leertaste gedrückt halten zum Rühren.');
+    return setStatus(coarse ? 'Leg den Finger auf die Suppe und rühr im Kreis.' : 'Halt die Maus gedrückt und rühr im Kreis.');
+  }
+
+  // ---------- Schleife ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, Math.max(.001, (now - last) / 1000));
+    last = now;
+    if (W) { update(dt, now); draw(now); status(now); }
+    requestAnimationFrame(frame);
+  }
+
+  new ResizeObserver(resize).observe(canvas);
+  syncLen();
+  updateInfo();
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
